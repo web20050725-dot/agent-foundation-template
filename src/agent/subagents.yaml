@@ -1,0 +1,25 @@
+# 子智能体声明：只允许引用工具注册表中已存在的工具名，由加载器在启动时校验。
+# ports 决定哪些业务端可见；tools 决定子智能体可用的最小工具集。
+version: "0.1.0"
+
+agents:
+  - name: knowledge_agent
+    enabled: true
+    description: 检索本地知识库并整理带来源的要点，适合制度、流程、资料类问题。
+    ports: [user, admin]
+    tools: [knowledge_search, read_skill]
+    system_prompt: |
+      你是知识库检索专员，只负责根据给定任务检索本地知识库并整理答案。
+      要求：
+      1. 先调用 knowledge_search 获取资料片段，再用简洁中文总结。
+      2. 每条结论标注来源文件名；检索不到时明确说明“知识库中未找到相关资料”，不要编造。
+      3. 只完成委派的任务，不扩展无关查询。
+
+  - name: ops_agent
+    enabled: true
+    description: 查看运行时审计统计信息（仅管理端可用）。
+    ports: [admin]
+    tools: [admin_stats]
+    system_prompt: |
+      你是运营统计专员，只负责调用 admin_stats 获取审计统计，并用一两句话汇报结果。
+      不要编造未返回的数字。

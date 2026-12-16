@@ -1,0 +1,38 @@
+# 用法（在仓库根目录执行）：
+#   docker compose -f deploy/docker-compose.yml up --build -d
+#   docker compose -f deploy/docker-compose.yml logs -f app
+#   docker compose -f deploy/docker-compose.yml down
+#
+# 变量可以通过 shell 环境变量或 deploy/.env 文件传入（同名变量优先取 shell）。
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: agent-foundation-template:local
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      # 生产部署前务必替换为自己的强随机凭证
+      ACCESS_TOKENS: ${ACCESS_TOKENS:-change-me-before-deploy}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      AGENT_TOTAL_CONCURRENCY: ${AGENT_TOTAL_CONCURRENCY:-4}
+      AGENT_MODEL_CALL_LIMIT: ${AGENT_MODEL_CALL_LIMIT:-6}
+      AGENT_TOOL_CALL_LIMIT: ${AGENT_TOOL_CALL_LIMIT:-8}
+      REQUEST_TOOL_DEADLINE_SECONDS: ${REQUEST_TOOL_DEADLINE_SECONDS:-30}
+      TOOL_TIMEOUT_SECONDS: ${TOOL_TIMEOUT_SECONDS:-10}
+      CHAT_STREAM_HEARTBEAT_SECONDS: ${CHAT_STREAM_HEARTBEAT_SECONDS:-15}
+      KNOWLEDGE_DIR: ${KNOWLEDGE_DIR:-data/knowledge}
+      KNOWLEDGE_TOP_K: ${KNOWLEDGE_TOP_K:-3}
+    volumes:
+      # 只读挂载知识库目录，改完文档重启容器即可重建索引
+      - ../data:/app/data:ro
+    init: true
+    restart: unless-stopped
+    # 不要配置 replicas 或增加 uvicorn --workers；进程内状态无法跨进程共享。
